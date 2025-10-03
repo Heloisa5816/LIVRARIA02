@@ -1,0 +1,144 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from datetime import datetime
+
+#  FUNÇÕES  #
+
+def validar_campo_ano(event=None):
+    ano = entry_ano.get()
+    atual = datetime.now().year
+    
+    if ano == "":
+        entry_ano.config(fg="black")
+        return False
+    elif ano.isdigit():
+        ano_int = int(ano)
+        if 1000 <= ano_int <= atual:
+            entry_ano.config(fg="green")
+            return True
+        else:
+            entry_ano.config(fg="red")
+            return False
+    else:
+        entry_ano.config(fg="red")
+        return False
+
+def validar_isbn(isbn):
+    isbn = isbn.replace("-", "")
+    if len(isbn) == 10 and isbn.isdigit():
+        return True
+    elif len(isbn) == 13 and isbn.isdigit():
+        return True
+    return False
+
+def adicionar_livro():
+    titulo = entry_titulo.get().strip()
+    autor = entry_autor.get().strip()
+    ano = entry_ano.get().strip()
+    genero = combo_genero.get().strip()
+    isbn = entry_isbn.get().strip()
+
+    # Validações
+    if not titulo or not autor or not ano or not genero:
+        messagebox.showwarning("Campos obrigatórios", "Por favor, preencha todos os campos obrigatórios.")
+        return
+
+    if not validar_campo_ano():
+        messagebox.showerror("Erro no Ano", "O ano informado é inválido.")
+        return
+
+    if isbn and not validar_isbn(isbn):
+        messagebox.showerror("Erro no ISBN", "ISBN deve ter 10 ou 13 dígitos numéricos (com ou sem hífen).")
+        return
+
+    # Inserir na tabela
+    tree.insert("", "end", values=(titulo, autor, ano, genero, isbn if isbn else "-"))
+    messagebox.showinfo("Sucesso", f"Livro '{titulo}' adicionado com sucesso!")
+    limpar_campos()
+
+def limpar_campos():
+    entry_titulo.delete(0, tk.END)
+    entry_autor.delete(0, tk.END)
+    entry_ano.delete(0, tk.END)
+    entry_isbn.delete(0, tk.END)
+    combo_genero.set("")
+
+    entry_ano.config(fg="black")
+    entry_titulo.focus()
+
+#  JANELA PRINCIPAL  #
+
+root = tk.Tk()
+root.title("Sistema de Biblioteca")
+root.geometry("800x600")
+root.config(bg="#f0f0f0")
+
+# FRAMES  #
+
+frame_cadastro = tk.LabelFrame(root, text=" Cadastro de Livros", relief=tk.GROOVE, padx=10, pady=10)
+frame_cadastro.pack(fill="x", padx=10, pady=5)
+
+frame_busca = tk.LabelFrame(root, text=" Busca de Livros", relief=tk.GROOVE, padx=10, pady=10)
+frame_busca.pack(fill="x", padx=10, pady=5)
+
+frame_lista = tk.LabelFrame(root, text=" Lista de Livros", relief=tk.GROOVE, padx=10, pady=10)
+frame_lista.pack(fill="both", expand=True, padx=10, pady=5)
+
+frame_info = tk.LabelFrame(root, text="ℹ Informações", relief=tk.GROOVE, padx=10, pady=10)
+frame_info.pack(fill="x", padx=10, pady=5)
+
+#  WIDGETS - CADASTRO  #
+
+tk.Label(frame_cadastro, text="Título:").grid(row=0, column=0, sticky="w")
+entry_titulo = tk.Entry(frame_cadastro, width=40)
+entry_titulo.grid(row=0, column=1, padx=5, pady=2)
+
+tk.Label(frame_cadastro, text="Autor:").grid(row=1, column=0, sticky="w")
+entry_autor = tk.Entry(frame_cadastro, width=40)
+entry_autor.grid(row=1, column=1, padx=5, pady=2)
+
+tk.Label(frame_cadastro, text="Ano:").grid(row=2, column=0, sticky="w")
+entry_ano = tk.Entry(frame_cadastro, width=10)
+entry_ano.grid(row=2, column=1, sticky="w", padx=5, pady=2)
+entry_ano.bind("<KeyRelease>", validar_campo_ano)
+
+tk.Label(frame_cadastro, text="Gênero:").grid(row=3, column=0, sticky="w")
+combo_genero = ttk.Combobox(frame_cadastro, values=["Romance", "Aventura", "Ficção", "Ciência", "Biografia"], width=37)
+combo_genero.grid(row=3, column=1, padx=5, pady=2)
+
+tk.Label(frame_cadastro, text="ISBN:").grid(row=4, column=0, sticky="w")
+entry_isbn = tk.Entry(frame_cadastro, width=20)
+entry_isbn.grid(row=4, column=1, sticky="w", padx=5, pady=2)
+
+btn_add = tk.Button(frame_cadastro, text="Adicionar Livro", command=adicionar_livro, bg="#4CAF50", fg="white")
+btn_add.grid(row=5, column=0, padx=5, pady=10)
+
+btn_limpar = tk.Button(frame_cadastro, text="Limpar Campos", command=limpar_campos, bg="#f44336", fg="white")
+btn_limpar.grid(row=5, column=1, padx=5, pady=10, sticky="w")
+
+#  WIDGETS - BUSCA  #
+
+tk.Label(frame_busca, text="Buscar por Título:").pack(side="left", padx=5)
+entry_busca = tk.Entry(frame_busca, width=40)
+entry_busca.pack(side="left", padx=5)
+btn_buscar = tk.Button(frame_busca, text="Buscar")
+btn_buscar.pack(side="left", padx=5)
+
+#  WIDGETS - LISTA  #
+
+colunas = ("Título", "Autor", "Ano", "Gênero", "ISBN")
+tree = ttk.Treeview(frame_lista, columns=colunas, show="headings")
+for col in colunas:
+    tree.heading(col, text=col)
+    tree.column(col, anchor="center")
+
+tree.pack(fill="both", expand=True)
+
+#  WIDGETS - INFO  #
+
+label_info = tk.Label(frame_info, text="Sistema de Biblioteca - Desenvolvido em Tkinter")
+label_info.pack()
+
+#  INICIAR  #
+entry_titulo.focus()
+root.mainloop()
